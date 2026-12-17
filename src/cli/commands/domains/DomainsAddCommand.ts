@@ -3,7 +3,8 @@ import {InvalidArgumentError} from 'commander';
 import {injectable} from 'tsyringe';
 import {addSiteDomain} from '@/client/endpoints/domains';
 import type {EndpointKey} from '@/client/request';
-import {CliError} from '../../errors';
+import {OperationFailedError} from '@/client/errors';
+import {CliError, toCliError} from '../../errors';
 import {
     type ActionFlags,
     actionOptions,
@@ -121,19 +122,38 @@ export class DomainsAddCommand implements BaseCommand<Options> {
             options.env,
             {write: true},
         );
-        await this.operations.run({
-            title: `Add domain ${domain} to ${target.site.name} (${target.env.name})`,
-            spec: addSiteDomain(target.env.id, {
-                domainName: domain,
-                wildcard: options.wildcard,
-                withWww: options.withWww,
-                setupType: options.setupType,
-                customSslKey,
-                customSslCert,
-            }),
-            target,
-            flags: options,
-            redact: redactKeys('custom_ssl_key'),
-        });
+        try {
+            await this.operations.run({
+                title: `Add domain ${domain} to ${target.site.name} (${target.env.name})`,
+                spec: addSiteDomain(target.env.id, {
+                    domainName: domain,
+                    wildcard: options.wildcard,
+                    withWww: options.withWww,
+                    setupType: options.setupType,
+                    customSslKey,
+                    customSslCert,
+                }),
+                target,
+                flags: options,
+                redact: redactKeys('custom_ssl_key'),
+            });
+        } catch (e) {
+            throw withSetupTypeHint(e, options.setupType);
+        }
     }
+}
+
+/** Quick setup fails for a domain that already points to Kinsta; Kinsta's message names the UI option, not the flag. */
+function withSetupTypeHint(e: unknown, setupType?: SetupType): unknown {
+    if (
+        !(e instanceof OperationFailedError) ||
+        setupType === 'avoid_downtime' ||
+        !/avoid downtime/i.test(e.message)
+    )
+        return e;
+    const cli = toCliError(e);
+    return new CliError(cli.code, cli.message, [
+        ...cli.hints,
+        'Retry with: --setup-type avoid_downtime',
+    ]);
 }

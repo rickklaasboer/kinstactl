@@ -103,6 +103,37 @@ describe('domains add', () => {
         });
     });
 
+    test('a failed quick setup for a domain on Kinsta hints at --setup-type avoid_downtime', async () => {
+        const r = await runCli(
+            ['domains', 'add', 'my-site', 'new.com', '--json'],
+            {
+                routes: {
+                    ...base,
+                    ...addRoute,
+                    'GET /operations/op1': {
+                        status: 200,
+                        body: {
+                            status: 500,
+                            message: 'Operation failed!',
+                            data: {
+                                status: 500,
+                                message:
+                                    '"new.com" already points to Kinsta. Add the domain with the "Avoid downtime" option.',
+                            },
+                        },
+                    },
+                },
+            },
+        );
+        expect(r.code).toBe(3);
+        const {error} = JSON.parse(r.stderr);
+        expect(error.message).toContain('already points to Kinsta');
+        expect(error.hints).toEqual([
+            'Operation: op1',
+            'Retry with: --setup-type avoid_downtime',
+        ]);
+    });
+
     test('--with-www without --wildcard is a usage error', async () => {
         const r = await runCli(
             ['domains', 'add', 'my-site', 'new.com', '--with-www'],
