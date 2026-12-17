@@ -61,10 +61,14 @@ export function toCliError(e: unknown): CliError {
             ]);
         return new CliError('API_ERROR', e.message);
     }
-    if (e instanceof OperationFailedError)
+    if (e instanceof OperationFailedError) {
+        const ref = (e.body as {support_reference_id?: unknown} | null)
+            ?.support_reference_id;
         return new CliError('OPERATION_FAILED', e.message, [
             `Operation: ${e.operationId}`,
+            ...(ref !== undefined ? [`Kinsta support reference: ${ref}`] : []),
         ]);
+    }
     if (e instanceof OperationTimeoutError)
         return new CliError('OPERATION_TIMEOUT', e.message, [
             `Operation: ${e.operationId}`,

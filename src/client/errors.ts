@@ -13,6 +13,8 @@ export class OperationFailedError extends Error {
     constructor(
         public operationId: string,
         message: string,
+        /** The body of the operation status response, when there was one. */
+        public body: unknown = null,
     ) {
         super(message);
         this.name = 'OperationFailedError';
