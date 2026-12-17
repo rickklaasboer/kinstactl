@@ -188,8 +188,9 @@ export interface RedirectRule {
     displayed_location?: string | null;
 }
 
+// NEW ignores new_value: a body without rules_to_update answers 200 and stores nothing.
 export type RedirectRulesUpdate =
-    | {action_type: 'NEW'; new_value: RedirectRule}
+    | {action_type: 'NEW'; rules_to_update: RedirectRule[]}
     | {
           action_type: 'UPDATE';
           rules_to_update: RedirectRule[];

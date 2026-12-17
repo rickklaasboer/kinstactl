@@ -8339,6 +8339,10 @@ paths:
                       example: *a5
                     action_type:
                       type: string
+                      description: "`NEW` adds the rules in `rules_to_update`,
+                        `UPDATE` replaces the single rule in `rules_to_update`
+                        with `new_value`, `DELETE` removes the rules in
+                        `rules_to_update`, `DELETE_ALL` removes every rule."
                       enum:
                         - DELETE
                         - DELETE_ALL

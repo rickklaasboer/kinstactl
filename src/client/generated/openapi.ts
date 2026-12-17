@@ -7491,6 +7491,7 @@ export interface operations {
                         type: "permanent" | "redirect";
                     };
                     /**
+                     * @description `NEW` adds the rules in `rules_to_update`, `UPDATE` replaces the single rule in `rules_to_update` with `new_value`, `DELETE` removes the rules in `rules_to_update`, `DELETE_ALL` removes every rule.
                      * @example UPDATE
                      * @enum {string}
                      */

@@ -142,7 +142,7 @@ describe('redirect rules', () => {
             regex_search: 'false',
         });
     });
-    test('updateRedirectRules sends NEW without pagination fields', () => {
+    test('updateRedirectRules sends NEW with the rule in rules_to_update', () => {
         const rule = {
             domain: null,
             from: '/a',
@@ -152,13 +152,13 @@ describe('redirect rules', () => {
         expect(
             security.updateRedirectRules('e 1', {
                 action_type: 'NEW',
-                new_value: rule,
+                rules_to_update: [rule],
             }),
         ).toEqual({
             endpoint: 'POST /sites/environments/{env_id}/redirect-rules',
             method: 'POST',
             path: `${enc}/redirect-rules`,
-            body: {action_type: 'NEW', new_value: rule},
+            body: {action_type: 'NEW', rules_to_update: [rule]},
         });
     });
     test('updateRedirectRules sends DELETE_ALL with no rules', () => {

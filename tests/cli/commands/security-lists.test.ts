@@ -270,7 +270,9 @@ describe('security redirects', () => {
         expect(r.code).toBe(0);
         expect(writes(r.calls)[0]?.body).toEqual({
             action_type: 'NEW',
-            new_value: {domain: null, from: '/a', to: '/b', type: 'permanent'},
+            rules_to_update: [
+                {domain: null, from: '/a', to: '/b', type: 'permanent'},
+            ],
         });
     });
 
