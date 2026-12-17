@@ -3138,6 +3138,11 @@ export interface components {
                     };
                 };
             };
+            /**
+             * @description Deprecation notice about `offset`; sent even when `offset` is not, because it has a default value.
+             * @example Deprecated fields used: offset. These fields will be removed in a future release.
+             */
+            warning?: string;
         };
         UpdateRedirectRulesResponse: {
             result: null;
@@ -7383,7 +7388,13 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /**
+                 * @deprecated
+                 * @description Deprecated and replaced by `index`. Ignored by the API.
+                 */
                 offset?: number;
+                /** @description Position of the requested page of redirect rules, starting at 1, with `limit` rules per page. */
+                index?: number;
                 key?: "domain" | "from" | "to" | "type";
                 order?: "ascend" | "descend";
                 search_query?: string;
@@ -7491,6 +7502,7 @@ export interface operations {
                         type: "permanent" | "redirect";
                     };
                     /**
+                     * @description `NEW` adds the rules in `rules_to_update`, `UPDATE` replaces the single rule in `rules_to_update` with `new_value`, `DELETE` removes the rules in `rules_to_update`, `DELETE_ALL` removes every rule.
                      * @example UPDATE
                      * @enum {string}
                      */

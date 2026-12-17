@@ -23,24 +23,18 @@ const SORT_KEYS: SortKey[] = ['domain', 'from', 'to', 'type'];
 type Options = {
     env?: string;
     limit: number;
-    offset?: number;
+    page?: number;
     search?: string;
     regex?: boolean;
     sort?: SortKey;
     desc?: boolean;
 };
 
-function parseCount(min: number) {
-    return (v: string): number => {
-        const n = Number(v);
-        if (!Number.isInteger(n) || n < min)
-            throw new InvalidArgumentError(
-                min === 0
-                    ? 'must be a non-negative integer'
-                    : 'must be a positive integer',
-            );
-        return n;
-    };
+function parsePositive(v: string): number {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1)
+        throw new InvalidArgumentError('must be a positive integer');
+    return n;
 }
 
 function parseSortKey(v: string): SortKey {
@@ -62,13 +56,13 @@ export class SecurityRedirectsListCommand implements BaseCommand<Options> {
         {
             flags: '--limit <n>',
             description: 'number of rules to show',
-            parse: parseCount(1),
+            parse: parsePositive,
             default: 10,
         },
         {
-            flags: '--offset <n>',
-            description: 'number of rules to skip',
-            parse: parseCount(0),
+            flags: '--page <n>',
+            description: 'page of --limit rules to show, starting at 1',
+            parse: parsePositive,
         },
         {
             flags: '--search <text>',
@@ -106,7 +100,7 @@ export class SecurityRedirectsListCommand implements BaseCommand<Options> {
         const res = await this.clients.client().send<RedirectRulesResponse>(
             listRedirectRules(target.env.id, {
                 limit: options.limit,
-                offset: options.offset,
+                index: options.page,
                 key: options.sort,
                 order:
                     options.desc === undefined

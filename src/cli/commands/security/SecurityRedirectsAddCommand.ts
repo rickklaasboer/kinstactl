@@ -83,7 +83,7 @@ export class SecurityRedirectsAddCommand implements BaseCommand<Options> {
             title: `Add redirect ${newValue.from}`,
             spec: updateRedirectRules(target.env.id, {
                 action_type: 'NEW',
-                new_value: newValue,
+                rules_to_update: [newValue],
             }),
             target,
             flags: options,

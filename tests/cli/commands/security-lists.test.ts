@@ -237,7 +237,7 @@ describe('security redirects', () => {
                 'my-site',
                 '--limit',
                 '5',
-                '--offset',
+                '--page',
                 '2',
                 '--search',
                 'old',
@@ -252,7 +252,7 @@ describe('security redirects', () => {
         const q = r.calls.at(-1)?.url.searchParams;
         expect(Object.fromEntries(q ?? [])).toEqual({
             limit: '5',
-            offset: '2',
+            index: '2',
             search_query: 'old',
             regex_search: 'true',
             key: 'from',
@@ -270,7 +270,9 @@ describe('security redirects', () => {
         expect(r.code).toBe(0);
         expect(writes(r.calls)[0]?.body).toEqual({
             action_type: 'NEW',
-            new_value: {domain: null, from: '/a', to: '/b', type: 'permanent'},
+            rules_to_update: [
+                {domain: null, from: '/a', to: '/b', type: 'permanent'},
+            ],
         });
     });
 
@@ -320,6 +322,52 @@ describe('security redirects', () => {
             action_type: 'UPDATE',
             rules_to_update: [existing],
             new_value: {...existing, to: '/newer'},
+        });
+    });
+
+    test('redirects update pages through the rules with index', async () => {
+        const page = (rule: ReturnType<typeof stored>) => ({
+            body: {
+                environment: {
+                    id: 'env-live',
+                    container_info: {
+                        redirect_rules: {
+                            rules: [rule],
+                            redirect_rules_count: 2,
+                        },
+                    },
+                },
+            },
+        });
+        const r = await runCli(
+            [
+                'security',
+                'redirects',
+                'update',
+                'my-site',
+                '/second',
+                '--to',
+                '/newer',
+                '--yes',
+            ],
+            {
+                routes: {
+                    ...sites,
+                    ...rules([]),
+                    [`GET ${RR}`]: [
+                        page(stored('/first')),
+                        page(stored('/second')),
+                    ],
+                },
+            },
+        );
+        expect(r.code).toBe(0);
+        const indexes = r.calls
+            .filter((c) => c.method === 'GET' && c.url.pathname.endsWith(RR))
+            .map((c) => c.url.searchParams.get('index'));
+        expect(indexes).toEqual(['1', '2']);
+        expect(writes(r.calls)[0]?.body).toMatchObject({
+            rules_to_update: [stored('/second')],
         });
     });
 
