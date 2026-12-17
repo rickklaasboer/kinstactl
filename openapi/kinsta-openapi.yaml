@@ -2858,6 +2858,12 @@ components:
           required:
             - id
             - container_info
+        warning:
+          type: string
+          description: Deprecation notice about `offset`; sent even when `offset`
+            is not, because it has a default value.
+          example: "Deprecated fields used: offset. These fields will be removed in
+            a future release."
       required:
         - environment
     UpdateRedirectRulesResponse:
@@ -8161,7 +8167,18 @@ paths:
             example: 3
             x-default: 3
           required: false
+          deprecated: true
+          description: Deprecated and replaced by `index`. Ignored by the API.
           name: offset
+          in: query
+        - schema:
+            type: number
+            default: 1
+            example: 2
+          required: false
+          description: Position of the requested page of redirect rules, starting
+            at 1, with `limit` rules per page.
+          name: index
           in: query
         - schema:
             type: string

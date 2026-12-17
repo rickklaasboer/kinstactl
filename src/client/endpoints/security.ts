@@ -149,7 +149,8 @@ export function removeExceptionRule(
 
 export interface RedirectRulesQuery {
     limit?: number;
-    offset?: number;
+    /** Page number, starting at 1, with `limit` rules per page. */
+    index?: number;
     key?: 'domain' | 'from' | 'to' | 'type';
     order?: 'ascend' | 'descend';
     searchQuery?: string;
@@ -162,7 +163,7 @@ export function listRedirectRules(
 ): RequestSpec {
     const q: Record<string, string> = {};
     if (query.limit !== undefined) q.limit = String(query.limit);
-    if (query.offset !== undefined) q.offset = String(query.offset);
+    if (query.index !== undefined) q.index = String(query.index);
     if (query.key !== undefined) q.key = query.key;
     if (query.order !== undefined) q.order = query.order;
     if (query.searchQuery !== undefined) q.search_query = query.searchQuery;

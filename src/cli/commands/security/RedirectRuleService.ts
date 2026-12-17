@@ -29,13 +29,12 @@ export class RedirectRuleService {
     /** All rules: pages through listRedirectRules with limit 100 until redirect_rules_count is reached. */
     async all(envId: string): Promise<ApiRedirectRule[]> {
         const rules: ApiRedirectRule[] = [];
-        for (;;) {
-            const res = await this.clients.client().send<RedirectRulesResponse>(
-                listRedirectRules(envId, {
-                    limit: PAGE_SIZE,
-                    offset: rules.length,
-                }),
-            );
+        for (let index = 1; ; index++) {
+            const res = await this.clients
+                .client()
+                .send<RedirectRulesResponse>(
+                    listRedirectRules(envId, {limit: PAGE_SIZE, index}),
+                );
             const {rules: page, redirect_rules_count: count} =
                 res.environment.container_info.redirect_rules;
             rules.push(...page);

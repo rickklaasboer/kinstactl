@@ -129,14 +129,14 @@ describe('redirect rules', () => {
         expect(
             security.listRedirectRules('e1', {
                 limit: 100,
-                offset: 5,
+                index: 5,
                 key: 'from',
                 order: 'descend',
                 regexSearch: false,
             }).query,
         ).toEqual({
             limit: '100',
-            offset: '5',
+            index: '5',
             key: 'from',
             order: 'descend',
             regex_search: 'false',

@@ -4268,8 +4268,8 @@ exports[`commands --json is unchanged 1`] = `
                   "flags": "--limit <n>",
                 },
                 {
-                  "description": "number of rules to skip",
-                  "flags": "--offset <n>",
+                  "description": "page of --limit rules to show, starting at 1",
+                  "flags": "--page <n>",
                 },
                 {
                   "description": "only rules matching this text",
@@ -8204,7 +8204,7 @@ Arguments:
 Options:
   --env <environment>  environment name or ID
   --limit <n>          number of rules to show (default: 10)
-  --offset <n>         number of rules to skip
+  --page <n>           page of --limit rules to show, starting at 1
   --search <text>      only rules matching this text
   --regex              treat --search as a regex
   --sort <key>         sort by domain, from, to, type
