@@ -7,6 +7,7 @@ import {
 } from '@/client/errors';
 import {
     Operation,
+    operationFailure,
     operationFor,
     operationIdOf,
     startOperation,
@@ -54,6 +55,37 @@ function fakeTime() {
         },
     };
 }
+
+// GET /operations/{id} for a failed domain add, as Kinsta returned it (HTTP 200).
+const FAILED_ADD_DOMAIN = {
+    status: 500,
+    message: 'Operation failed! Please refer to `data` for more details.',
+    support_reference_id: 68502606,
+    data: {
+        status: 500,
+        message:
+            '"example.com" already points to Kinsta, so Quick setup can\'t verify that you own it. Add the domain with the "Avoid downtime" option and add the TXT records to your DNS to verify ownership.',
+        data: null,
+    },
+};
+
+describe('operationFailure', () => {
+    it('is null for a finished operation', () => {
+        expect(
+            operationFailure({status: 200, message: 'Done', data: {x: null}}),
+        ).toBeNull();
+        expect(operationFailure({})).toBeNull();
+        expect(operationFailure(null)).toBeNull();
+    });
+
+    it('prefers data.message, then message', () => {
+        expect(operationFailure(FAILED_ADD_DOMAIN)).toBe(
+            FAILED_ADD_DOMAIN.data.message,
+        );
+        expect(operationFailure({status: 500, message: 'boom'})).toBe('boom');
+        expect(operationFailure({status: 500})).toBe('Operation failed');
+    });
+});
 
 const base = (time: ReturnType<typeof fakeTime>) => ({
     timeoutMs: 15 * 60_000,
@@ -113,6 +145,23 @@ describe('Operation.wait', () => {
             onPoll: (s) => seen.push(s),
         });
         expect(seen).toEqual(['pending', 'done']);
+    });
+
+    it('rejects a 200 whose body has status 500, with the message from data', async () => {
+        const time = fakeTime();
+        const {transport} = fakeTransport([
+            {status: 200, body: FAILED_ADD_DOMAIN},
+        ]);
+        let caught: unknown;
+        try {
+            await operationFor(transport, 'op-3').wait(base(time));
+        } catch (e) {
+            caught = e;
+        }
+        expect(caught).toBeInstanceOf(OperationFailedError);
+        const err = caught as OperationFailedError;
+        expect(err.message).toBe(FAILED_ADD_DOMAIN.data.message);
+        expect(err.body).toEqual(FAILED_ADD_DOMAIN);
     });
 
     it('rejects with the API message on 500', async () => {

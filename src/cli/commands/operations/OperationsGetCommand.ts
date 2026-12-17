@@ -1,5 +1,7 @@
 import {injectable} from 'tsyringe';
 import {getOperation} from '@/client/endpoints/operations';
+import {OperationFailedError} from '@/client/errors';
+import {operationFailure} from '@/client/operations';
 import type {EndpointKey} from '@/client/request';
 import {CliError} from '../../errors';
 import {Output} from '../../output';
@@ -33,22 +35,26 @@ export class OperationsGetCommand implements BaseCommand {
     async execute(args: CommandArgs): Promise<void> {
         const id = args.id as string;
         const res = await this.clients.client().raw(getOperation(id));
-        const message = (res.body as {message?: unknown} | null)?.message;
-        const text = typeof message === 'string' ? message : undefined;
+        const body = res.body as {message?: unknown; data?: unknown} | null;
+        const text =
+            typeof body?.message === 'string' ? body.message : undefined;
+        const failure = operationFailure(res.body);
+        if (failure !== null || res.status === 500)
+            throw new OperationFailedError(
+                id,
+                failure ?? text ?? 'Operation failed',
+                res.body,
+            );
         if (res.status === 200 || res.status === 202) {
             const status = res.status === 200 ? 'completed' : 'pending';
             this.output.data(
-                {operation_id: id, status, message: text},
+                {operation_id: id, status, message: text, data: body?.data},
                 () => `${id}: ${status}${text ? ` (${text})` : ''}`,
             );
             return;
         }
         if (res.status === 404)
             throw new CliError('USAGE', `operation not found: ${id}`);
-        if (res.status === 500)
-            throw new CliError('OPERATION_FAILED', text ?? 'Operation failed', [
-                `Operation: ${id}`,
-            ]);
         throw new CliError(
             'API_ERROR',
             text ?? `Unexpected operation status HTTP ${res.status}`,

@@ -39,6 +39,22 @@ export function operationIdOf(body: unknown): string | null {
     return typeof id === 'string' && id !== '' ? id : null;
 }
 
+/**
+ * The error message of a failed operation, or null when it did not fail. Kinsta answers a failed
+ * operation with HTTP 200 and `status: 500` in the body; the real message is in `data.message`.
+ */
+export function operationFailure(body: unknown): string | null {
+    const b = body as {
+        status?: unknown;
+        message?: unknown;
+        data?: {message?: unknown} | null;
+    } | null;
+    if (typeof b?.status !== 'number' || b.status < 400) return null;
+    const detail = b.data?.message;
+    if (typeof detail === 'string') return detail;
+    return typeof b.message === 'string' ? b.message : 'Operation failed';
+}
+
 export class Operation {
     constructor(
         private readonly transport: HttpTransport,
@@ -104,6 +120,9 @@ export class Operation {
                     res.body,
                 );
             if (res.status === 200) {
+                const failure = operationFailure(res.body);
+                if (failure !== null)
+                    throw new OperationFailedError(this.id, failure, res.body);
                 opts.onPoll?.('done');
                 const body = res.body as {data?: unknown} | null;
                 return {
@@ -114,7 +133,11 @@ export class Operation {
             if (res.status === 500) {
                 throw new OperationFailedError(
                     this.id,
-                    typeof message === 'string' ? message : 'Operation failed',
+                    operationFailure(res.body) ??
+                        (typeof message === 'string'
+                            ? message
+                            : 'Operation failed'),
+                    res.body,
                 );
             }
             if (res.status === 404 && now() - started > NOT_FOUND_GRACE_MS) {
